@@ -1,446 +1,73 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2563eb">
-<link rel="apple-touch-icon" href="icon-192.png">
-
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Wage Purchase Power</title>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<style>
-
-body{
-    margin:0;
-    font-family:Arial,sans-serif;
-    background:#f3f4f6;
-}
-
-.container{
-    max-width:1400px;
-    margin:auto;
-    background:white;
-    min-height:100vh;
-    padding:10px;
-}
-
-h1{
-    text-align:center;
-    font-size:28px;
-    margin-bottom:5px;
-}
-
-.subtitle{
-    text-align:center;
-    color:#666;
-    margin-bottom:15px;
-}
-
-.chart-wrapper{
-    width:100%;
-    height:80vh;
-    background:white;
-    border-radius:16px;
-    padding:10px;
-    box-sizing:border-box;
-    border:1px solid #ddd;
-}
-
-canvas{
-    width:100% !important;
-    height:100% !important;
-}
-
-@media (max-width:768px){
-
-    h1{
-        font-size:22px;
-    }
-
-    .chart-wrapper{
-        height:82vh;
-    }
-
-}
-
-</style>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Wage Purchase Power</title>
+  <link rel="stylesheet" href="dashboard.css?v=1">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="live-data.js?v=2" defer></script>
+  <script src="app.js?v=1" defer></script>
 </head>
-
 <body>
-
-<div class="container">
-
-<h1>Wage Purchase Power</h1>
-
-<p class="subtitle">
-Interactive Economic Dashboard
-</p>
-
-<div class="chart-wrapper">
-<canvas id="chart"></canvas>
-</div>
-
-</div>
-
-<script>
-
-const years = [1990,2000,2010,2020,'Latest'];
-
-let activeIndex = 0;
-
-const verticalLinePlugin = {
-
-id:'verticalLine',
-
-afterDraw(chart){
-
-const x = chart.scales.x.getPixelForValue(activeIndex);
-
-const ctx = chart.ctx;
-
-ctx.save();
-
-ctx.beginPath();
-
-ctx.moveTo(x, chart.chartArea.top);
-
-ctx.lineTo(x, chart.chartArea.bottom);
-
-ctx.lineWidth = 2;
-
-ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-
-ctx.stroke();
-
-ctx.restore();
-
-}
-
-};
-
-window.chartUpdateLabel = 'Checking latest data…';
-
-const updateStampPlugin = {
-
-id:'updateStamp',
-
-afterDraw(chart){
-
-const text = window.chartUpdateLabel;
-
-if(!text){
-return;
-}
-
-const {ctx, chartArea} = chart;
-
-ctx.save();
-ctx.font = '500 12px Arial';
-
-const paddingX = 10;
-const height = 24;
-const width = ctx.measureText(text).width + paddingX * 2;
-const x = chartArea.left;
-const y = chartArea.top + 8;
-const radius = 12;
-
-ctx.beginPath();
-ctx.moveTo(x + radius, y);
-ctx.lineTo(x + width - radius, y);
-ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-ctx.lineTo(x + width, y + height - radius);
-ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-ctx.lineTo(x + radius, y + height);
-ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-ctx.lineTo(x, y + radius);
-ctx.quadraticCurveTo(x, y, x + radius, y);
-ctx.closePath();
-
-ctx.fillStyle = 'rgba(37,99,235,0.10)';
-ctx.fill();
-ctx.strokeStyle = 'rgba(37,99,235,0.28)';
-ctx.lineWidth = 1;
-ctx.stroke();
-
-ctx.fillStyle = '#1d4ed8';
-ctx.textAlign = 'center';
-ctx.textBaseline = 'middle';
-ctx.fillText(text, x + width / 2, y + height / 2);
-
-ctx.restore();
-
-}
-
-};
-const visibilityStorageKey = 'wage-power-trend.dataset-visibility.v1';
-const defaultLegendClick = Chart.defaults.plugins.legend.onClick;
-
-function saveDatasetVisibility(){
-
-try{
-
-const visibility = Object.fromEntries(
-chart.data.datasets.map((dataset, index) => [
-dataset.label,
-chart.isDatasetVisible(index)
-])
-);
-
-localStorage.setItem(
-visibilityStorageKey,
-JSON.stringify(visibility)
-);
-
-}catch(error){
-console.warn('Could not save graph selections:', error);
-}
-
-}
-
-function restoreDatasetVisibility(){
-
-try{
-
-const saved = JSON.parse(
-localStorage.getItem(visibilityStorageKey) || 'null'
-);
-
-if(!saved || typeof saved !== 'object'){
-return false;
-}
-
-let restored = false;
-
-chart.data.datasets.forEach((dataset, index) => {
-
-if(typeof saved[dataset.label] === 'boolean'){
-chart.setDatasetVisibility(index, saved[dataset.label]);
-restored = true;
-}
-
-});
-
-return restored;
-
-}catch(error){
-console.warn('Could not restore graph selections:', error);
-return false;
-}
-
-}
-const ctx = document.getElementById('chart');
-
-const chart = new Chart(ctx, {
-
-type:'line',
-
-data:{
-
-labels:years,
-
-datasets:[
-
-{
-label:'Gold',
-data:[100,70,312,482,680],
-borderColor:'gold',
-borderWidth:3,
-tension:0.35
-},
-
-{
-label:'Housing',
-data:[100,152,180,282,355],
-borderColor:'red',
-borderWidth:3,
-tension:0.35
-},
-
-{
-label:'Wages',
-data:[100,137,132,160,171],
-borderColor:'blue',
-borderWidth:3,
-tension:0.35
-},
-
-{
-label:'Milk',
-data:[100,106,104,88,93],
-borderColor:'orange',
-borderWidth:3,
-tension:0.35
-},
-
-{
-label:'Electricity',
-data:[100,92,88,76,80],
-borderColor:'purple',
-borderWidth:3,
-tension:0.35
-},
-
-{
-label:'USD/ILS',
-data:[100,110,68,50,45],
-borderColor:'green',
-borderWidth:3,
-tension:0.35
-},
-
-{
-label:'NASDAQ',
-data:[100,185,170,640,920],
-borderColor:'black',
-borderWidth:3,
-tension:0.35
-},
-
-{
-label:'Fruit & Veg',
-data:[100,112,105,121,128],
-borderColor:'teal',
-borderWidth:3,
-tension:0.35
-}
-
-]
-
-},
-
-options:{
-
-responsive:true,
-
-maintainAspectRatio:false,
-
-interaction:{
-mode:'index',
-intersect:false
-},
-
-plugins:{
-
-legend:{
-display:true,
-position:'top',
-onClick(event, legendItem, legend){
-defaultLegendClick.call(this, event, legendItem, legend);
-saveDatasetVisibility();
-}
-},
-
-tooltip:{
-enabled:true,
-mode:'index',
-intersect:false
-}
-
-},
-
-scales:{
-
-x:{
-display:true
-},
-
-y:{
-display:true
-}
-
-}
-
-},
-
-plugins:[verticalLinePlugin, updateStampPlugin]
-
-});
-
-const restoredVisibility = restoreDatasetVisibility();
-
-if(!restoredVisibility){
-
-chart.data.datasets.forEach((ds, index)=>{
-
-if(
-ds.label !== 'Wages' &&
-ds.label !== 'Milk'
-){
-
-chart.setDatasetVisibility(index, false);
-
-}
-
-});
-
-}
-
-chart.update();
-
-ctx.addEventListener('mousemove', function(e){
-
-const points = chart.getElementsAtEventForMode(
-e,
-'index',
-{intersect:false},
-true
-);
-
-if(points.length){
-
-activeIndex = points[0].index;
-
-chart.update();
-
-}
-
-});
-
-ctx.addEventListener('touchmove', function(e){
-
-const touch = e.touches[0];
-
-const rect = ctx.getBoundingClientRect();
-
-const fakeEvent = {
-x:touch.clientX - rect.left,
-y:touch.clientY - rect.top
-};
-
-const points = chart.getElementsAtEventForMode(
-fakeEvent,
-'index',
-{intersect:false},
-true
-);
-
-if(points.length){
-
-activeIndex = points[0].index;
-
-chart.update();
-
-}
-
-});
-
-</script>
-<script src="live-data.js"></script>
-
+  <main class="container">
+    <header class="header">
+      <p class="eyebrow">Israel · Economic dashboard</p>
+      <h1>Wage Purchase Power</h1>
+      <p>See how wages and everyday costs change over time.</p>
+    </header>
+
+    <section class="panel comparison" aria-labelledby="comparison-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Explore the data</p>
+          <h2 id="comparison-title">Compare years</h2>
+        </div>
+        <p id="data-status" class="status" role="status">Loading official data…</p>
+      </div>
+      <div class="year-controls">
+        <label>From <select id="start-year" disabled></select></label>
+        <span class="arrow" aria-hidden="true">→</span>
+        <label>To <select id="end-year" disabled></select></label>
+      </div>
+      <p class="chart-note">Annual averages indexed to 100 in the starting year. “Latest” uses each source’s most recent monthly observation; dates can differ. Tap the legend to show or hide a line.</p>
+      <div class="chart-wrapper">
+        <canvas id="chart" role="img" aria-label="Annual wage and price indices for the selected comparison period"></canvas>
+      </div>
+      <p id="chart-summary" class="sr-only" aria-live="polite"></p>
+      <div id="data-details" class="data-details"></div>
+      <p class="method-note">Prices and wages are nominal. Wages are the average monthly wage per Israeli employee job. The available wage series begins in 2012; earlier unsourced points are omitted. Housing is a dwelling purchase-price index, not rent. The last three dwelling-price observations can be revised. Annual values use complete years; the latest published observation for each series is shown above.</p>
+      <details class="market-context">
+        <summary>Latest market context</summary>
+        <p>These market quotes are shown separately because the old chart did not contain verified historical data for them.</p>
+        <div id="market-data" class="data-details">Loading market snapshot…</div>
+      </details>
+    </section>
+
+    <section class="panel basket" aria-labelledby="basket-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Make it personal</p>
+          <h2 id="basket-title">Your salary, in everyday terms</h2>
+        </div>
+      </div>
+      <p>Enter your monthly salary for each selected year. Optionally enter what an item cost in the end year to estimate how much your salary could buy. Your entries are saved on this device.</p>
+      <div class="input-grid salary-inputs">
+        <label>Monthly salary in <span class="start-year-label">start year</span> <span>₪ / month</span><input id="salary-start" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 8,000"></label>
+        <label>Monthly salary in <span class="end-year-label">end year</span> <span>₪ / month</span><input id="salary-end" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 12,000"></label>
+      </div>
+      <p class="optional-heading">Optional: your prices in <span class="end-year-label">the end year</span></p>
+      <div class="input-grid price-inputs">
+        <label>Milk <span>₪ / litre</span><input id="price-milk" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter a price"></label>
+        <label>Electricity <span>₪ / kWh</span><input id="price-electricity" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter a price"></label>
+        <label>Dwelling purchase <span>₪ / dwelling</span><input id="price-housing" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter a price"></label>
+      </div>
+      <div id="basket-results" class="basket-results" aria-live="polite"><p>Enter both salaries to see the comparison.</p></div>
+      <p class="method-note">These are estimates, not actual historical shop prices. The starting-year price is estimated by applying the official price-index change to your end-year price. Salary quantities use the full monthly salary before expenses; use comparable gross or net salary figures for both years.</p>
+    </section>
+  </main>
 </body>
-
 </html>
-
-
-
-
-
-
-
